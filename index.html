@@ -75,7 +75,7 @@ function free(x,z){
 
 /* ---------- Load shop ---------- */
 let mixer,doorAction,doorOpen=false,ready=false;
-new GLTFLoader().load('./models/retail_shop_compressed.glb',gltf=>{
+new GLTFLoader().load('./retail_shop_compressed.glb',gltf=>{
   const root=gltf.scene;scene.add(root);root.updateMatrixWorld(true);
   const swapped=new Map();
   root.traverse(o=>{
