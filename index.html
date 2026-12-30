@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>MG Store</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fbfaf7;font-family:Outfit,sans-serif;color:#2b2621}
+canvas{display:block;touch-action:none}
+#joy{left:calc(20px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom))}
+body{user-select:none;-webkit-user-select:none}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="load" class="fixed inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-[#fbfaf7] px-8 text-center">
+  <h1 class="text-5xl font-bold">MG Store</h1>
+  <div class="h-3 w-64 max-w-full bg-[#eadfce]"><div id="bar" class="h-full w-0 bg-[#a8733f]"></div></div>
+  <p id="msg" role="status">Opening the shop… 0%</p>
+</div>
+
+<div class="fixed left-3 z-10 flex gap-2" style="top:calc(10px + env(safe-area-inset-top))">
+  <button id="findBtn" class="bg-white px-3 py-2">🔍 Search</button><button id="cartBtn" class="bg-white px-3 py-2">🛒 <span id="n">0</span></button>
+</div>
+<div id="sheet" hidden class="fixed inset-x-0 bottom-0 z-[15] mx-auto max-h-[75vh] max-w-md overflow-y-auto bg-white p-4 select-text">
+  <button data-close class="float-right px-2 text-xl" aria-label="Close">✕</button><div id="body" class="clear-both"></div>
+</div>
+<div id="joy" class="fixed z-10 h-32 w-32 rounded-full border-2 border-white bg-black/20 touch-none" aria-label="Move">
+  <div id="knob" class="pointer-events-none absolute left-9 top-9 h-14 w-14 rounded-full bg-white shadow-lg"></div>
+</div>
+
+<details class="fixed right-3 z-10 max-w-[80vw] bg-white/90 px-3 py-1 text-xs" style="top:calc(10px + env(safe-area-inset-top))">
+  <summary class="cursor-pointer text-sm">Credits</summary>
+  <p class="mt-1"><a class="underline" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/stylized-low-poly-retail-shop-grocery-store-fe7499cd83da432f9fc08c45b7ab110a">"Stylized Low Poly Retail Shop – Grocery Store"</a> by <a class="underline" target="_blank" rel="noopener" href="https://sketchfab.com/polyNeast">PolyNeast</a>, Sketchfab, <a class="underline" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (modified)</p>
+  <p class="mt-1"><a class="underline" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/low-poly-rack-d1e4ccbdd1434fd49c6c95bf7c7197ad">"Low poly rack"</a> by <a class="underline" target="_blank" rel="noopener" href="https://sketchfab.com/oxxycodone">oxxycodone</a>, <a class="underline" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  <p class="mt-1"><a class="underline" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/table-sofa-36fa1b9c7b954f5895ec0123a3a1681b">"Table Sofa"</a> by <a class="underline" target="_blank" rel="noopener" href="https://sketchfab.com/Igor_K.">Igor_K.</a>, <a class="underline" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  <p class="mt-1"><a class="underline" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/low-poly-building-a7ea9379362244319e13dc8b22c460c6">"Low Poly Building"</a> by <a class="underline" target="_blank" rel="noopener" href="https://sketchfab.com/AhmedGaleb">Ahmed Galeb</a>, <a class="underline" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  <p class="mt-1"><a class="underline" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/cash-counter-checkout-1a0b9a90e22c4cbf876f4b822b51391b">"Cash Counter / Checkout"</a> by <a class="underline" target="_blank" rel="noopener" href="https://sketchfab.com/123umar123">Umar</a>, <a class="underline" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  <p class="mt-1"><a class="underline" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/3d-character-young-boy-60dfa6ac87e84e7dae8dba220526946d">"3D Character Young Boy"</a> by <a class="underline" target="_blank" rel="noopener" href="https://sketchfab.com/sanaullahrais">Sunny</a>, <a class="underline" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+</details>
+
+<script type="module">
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const $=id=>document.getElementById(id);
+const renderer=new THREE.WebGLRenderer({antialias:!matchMedia('(pointer:coarse)').matches,powerPreference:'high-performance'});
+let ratio=Math.min(devicePixelRatio,1.25);
+renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#bfe0f2');
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,60);
+camera.rotation.order='YXZ';
+scene.add(new THREE.HemisphereLight('#ffffff','#b3a18a',2.1));
+const sun=new THREE.DirectionalLight('#fff2df',1.6);sun.position.set(6,10,6);scene.add(sun);
+
+
+/* ---------- Collision: top-view grid of occupied cells ---------- */
+const CELL=.08,RADIUS=3,solid=new Set();
+const key=(i,k)=>(i+1000)*4096+(k+1000);
+function addSolid(mesh){
+  const g=mesh.geometry,pos=g.attributes.position,ix=g.index;
+  const a=new THREE.Vector3(),b=a.clone(),c=a.clone();
+  const n=ix?ix.count:pos.count;
+  for(let t=0;t<n;t+=3){
+    [a,b,c].forEach((v,j)=>v.fromBufferAttribute(pos,ix?ix.getX(t+j):t+j).applyMatrix4(mesh.matrixWorld));
+    if(Math.max(a.y,b.y,c.y)<.25||Math.min(a.y,b.y,c.y)>1.5)continue;
+    const s=Math.max(1,Math.ceil(Math.max(a.distanceTo(b),b.distanceTo(c),c.distanceTo(a))/.04));
+    for(let u=0;u<=s;u++)for(let w=0;w<=s-u;w++){
+      const p=u/s,q=w/s,y=a.y+(b.y-a.y)*p+(c.y-a.y)*q;
+      if(y<.25||y>1.5)continue;
+      const px=a.x+(b.x-a.x)*p+(c.x-a.x)*q,pz=a.z+(b.z-a.z)*p+(c.z-a.z)*q;
+      if(px>2&&px<7.9&&pz<-7.2)continue;
+      solid.add(key(Math.floor((a.x+(b.x-a.x)*p+(c.x-a.x)*q)/CELL),Math.floor((a.z+(b.z-a.z)*p+(c.z-a.z)*q)/CELL)));
+    }
+  }
+}
+function free(x,z){
+  const g=level?solid1:solid;
+  if(level){if(x<2.15||x>7.8||z<-15.7||z>-4.1)return false;}
+  else if(z<-8.05){if(x<2.15||x>7.8||z<-15.7)return false;}
+  else if(x<-.2||x>10.2||z>.25||((x<1.9||x>8)&&z<-7.8))return false;
+  const i=Math.floor(x/CELL),k=Math.floor(z/CELL);
+  for(let a=-RADIUS;a<=RADIUS;a++)for(let b=-RADIUS;b<=RADIUS;b++)
+    if(a*a+b*b<=RADIUS*RADIUS&&g.has(key(i+a,k+b)))return false;
+  return true;
+}
+
+/* ---------- Phase 2: back room, upper floor, escalator, furniture ---------- */
+const solid1=new Set(),UP=4.2,A=-9.2,B=-14.8;
+let level=0,onEsc=false,dir=1;
+const mat=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o});
+const boxes=[];
+const white=mat('#f4f1ea',{side:THREE.DoubleSide}),wood=mat('#a8733f'),black=mat('#242424'),
+  green=mat('#4f7d4a'),sofa=mat('#d8cbb8'),bread=mat('#c98a45'),curtain=mat('#7d5a4a'),
+  glass=mat('#bcd8e6',{emissive:'#5d7885'}),glow=new THREE.MeshBasicMaterial({color:'#ffe6bd'});
+const unit=new THREE.BoxGeometry(1,1,1);
+function block(f,x0,x1,z0,z1){
+  const g=f?solid1:solid;
+  for(let i=Math.floor(x0/CELL);i<=Math.floor(x1/CELL);i++)
+    for(let k=Math.floor(z0/CELL);k<=Math.floor(z1/CELL);k++)g.add(key(i,k));
+}
+// box from x0..x1, y0..y1, z0..z1; floor = 0 or 1 makes it solid on that floor
+function box(x0,x1,y0,y1,z0,z1,m,floor){
+  const b=new THREE.Mesh(unit,m);
+  b.scale.set(x1-x0,y1-y0,z1-z0);b.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+  scene.add(b);boxes.push(b);if(floor!==undefined)block(floor,x0,x1,z0,z1);return b;
+}
+const floorMat=mat('#c9a071');
+box(1.9,8,-.1,.05,-16,-8.15,floorMat);box(2.06,7.88,.02,.05,-8.15,-3.95,floorMat);
+for(const x of[2.06,7.82])box(x,x+.06,0,3.28,-8.15,-3.95,white);
+box(1.8,1.9,0,7.6,-16,-8.05,white);box(8,8.1,0,7.6,-16,-8.05,white);box(1.9,8,0,7.6,-16.1,-16,white);
+box(1.9,8,3.25,4.1,-8.12,-8.05,white);
+// upper floor with escalator opening
+box(1.9,8,4.05,UP,A,-3.8,floorMat);box(1.9,8,4.05,UP,-16,B,floorMat);box(1.9,6.4,4.05,UP,B,A,floorMat);
+box(1.8,1.9,UP,7.6,-8.05,-3.8,white);box(8,8.1,UP,7.6,-8.05,-3.8,white);
+box(1.9,8,UP,7.6,-3.8,-3.72,white);box(2.6,7.3,5,6.7,-3.83,-3.8,glass);
+box(1.8,8.1,7.6,7.7,-16.1,-3.72,white);
+for(const[y,z]of[[3.98,-12],[7.55,-6],[7.55,-12]])for(const x of[3.2,5])box(x,x+.7,y,y+.04,z-.15,z+.15,glow);
+// escalator
+const N=20,steps=new THREE.InstancedMesh(new THREE.BoxGeometry(1.36,.14,.34),mat('#6d7175'),N),dummy=new THREE.Object3D();
+steps.frustumCulled=false;scene.add(steps);let phase=0;
+function drawSteps(){
+  for(let i=0;i<N;i++){
+    const t=(i/N+phase)%1;dummy.position.set(7.15,UP*t-.07,A+(B-A)*t);dummy.updateMatrix();steps.setMatrixAt(i,dummy.matrix);
+  }
+  steps.instanceMatrix.needsUpdate=true;
+}
+for(const x of[6.42,7.88]){
+  for(const[h,th,m]of[[.95,.09,black],[.05,.45,wood]]){
+    const r=box(x-.04,x+.04,0,1,0,1,m);
+    r.scale.set(.08,th,7);r.position.set(x,UP/2+h,(A+B)/2);r.rotation.x=Math.atan(UP/(A-B));
+  }
+  for(const f of[0,1])block(f,x,x,B,A);
+}
+block(0,6.42,7.88,B,B);block(1,6.42,7.88,A,A);
+box(6.34,6.4,UP,UP+1,B,A,glass);box(6.4,8,UP,UP+1,A,A+.06,glass);
+// bakery (ground, left)
+// trial room and mirror (upper back-left)
+box(3.5,3.58,UP,UP+2.4,-16,-14.5,white,1);box(1.9,2.6,UP,UP+2.4,-14.5,-14.45,curtain,1);
+box(1.9,3.58,UP+2.4,UP+2.5,-14.55,-14.45,black);
+box(1.9,1.93,UP+.2,UP+2.1,-15.8,-14.8,glass);box(4,5.2,UP+.2,UP+2.2,-16,-15.96,glass);
+// plants
+for(const[f,x,z]of[[0,7.6,-8.5],[0,2.3,-8.5],[1,2.3,-4.3],[1,7.6,-15.6]]){
+  const y=f*UP;box(x-.18,x+.18,y,y+.4,z-.18,z+.18,black,f);
+  const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(.38,0),green);leaf.position.set(x,y+.75,z);scene.add(leaf);
+}
+// racks: one instanced model, with solid footprints
+const spots=[[0,2.45,-4.9,1],[0,2.45,-6.3,1],[0,2.45,-7.7,1],[0,4.1,-6.6,1],
+  [1,2.32,-5,1],[1,2.32,-6.5,1],[1,2.32,-8,1],[1,2.32,-9.5,1],[1,2.32,-11,1]];
+for(const[f,x,z,turn]of spots)block(f,x-(turn?.38:.6),x+(turn?.38:.6),z-(turn?.6:.38),z+(turn?.6:.38));
+new GLTFLoader().load('./low_poly_rack.glb',g=>{
+  g.scene.updateMatrixWorld(true);
+  g.scene.traverse(o=>{
+    if(!o.isMesh)return;
+    const geo=o.geometry.clone().applyMatrix4(o.matrixWorld),inst=new THREE.InstancedMesh(geo,cheap(o.material),spots.length);
+    spots.forEach(([f,x,z,turn],i)=>{
+      dummy.position.set(x,f*UP,z);dummy.rotation.y=turn?Math.PI/2:0;dummy.scale.setScalar(1.5);
+      dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);
+    });
+    dummy.rotation.y=0;dummy.scale.setScalar(1);scene.add(inst);
+  });
+},undefined,e=>console.error('Rack did not load',e));
+// cut a doorway through the old back wall
+function cutDoor(m){
+  m.onBeforeCompile=s=>{
+    s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader='varying vec3 vW;\n'+s.fragmentShader.replace('void main() {','void main() {\nif(vW.x>2.&&vW.x<7.9&&vW.z<-7.2&&vW.y>.06&&vW.y<3.25)discard;');
+  };
+  m.customProgramCacheKey=()=>'door';m.needsUpdate=true;
+}
+
+// join static boxes of one colour into a single draw call
+const groups=new Map();
+for(const b of boxes){
+  b.updateMatrix();
+  if(!groups.has(b.material))groups.set(b.material,[]);
+  groups.get(b.material).push(unit.clone().applyMatrix4(b.matrix));scene.remove(b);
+}
+const tile=document.createElement('canvas');tile.width=tile.height=128;
+const tc=tile.getContext('2d');tc.fillStyle='#d6b386';tc.fillRect(0,0,128,128);tc.strokeStyle='#8d7152';tc.lineWidth=3;tc.strokeRect(0,0,128,128);
+function repeat(t){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;}
+floorMat.map=repeat(new THREE.CanvasTexture(tile));floorMat.color.set('#ffffff');
+new THREE.TextureLoader().load('./plastered_wall_02_diff_1k.jpg',t=>{white.map=repeat(t);white.color.set('#ffffff');white.needsUpdate=true;});
+for(const[m,g]of groups){
+  const geo=mergeGeometries(g),P=geo.attributes.position,Nm=geo.attributes.normal,uv=geo.attributes.uv,k=m===floorMat?1.6:.5;
+  if(m===floorMat||m===white)for(let i=0;i<P.count;i++)
+    uv.setXY(i,(Math.abs(Nm.getX(i))>.5?P.getZ(i):P.getX(i))*k,(Math.abs(Nm.getY(i))>.5?P.getZ(i):P.getY(i))*k);
+  scene.add(new THREE.Mesh(geo,m));
+}
+// lighter shader for phones
+function cheap(m){
+  const o={};
+  for(const k of['name','map','color','emissive','emissiveMap','emissiveIntensity','transparent','opacity','side','alphaTest','depthWrite','vertexColors'])o[k]=m[k];
+  return new THREE.MeshLambertMaterial(o);
+}
+const doorBox=new THREE.Box3(new THREE.Vector3(2.05,.06,-8.5),new THREE.Vector3(7.85,3.25,-7.2));
+
+/* ---------- Extra models ---------- */
+// load a model and join its parts by material, so it costs few draw calls
+function addModel(url,skip,place){
+  new GLTFLoader().load(url,g=>{
+    g.scene.updateMatrixWorld(true);
+    const parts=new Map(),root=new THREE.Group();
+    g.scene.traverse(o=>{
+      if(!o.isMesh||o.name===skip)return;
+      let geo=o.geometry.clone().applyMatrix4(o.matrixWorld);
+      if(geo.index)geo=geo.toNonIndexed();
+      for(const k of Object.keys(geo.attributes))if(!['position','normal','uv'].includes(k))geo.deleteAttribute(k);
+      const k=o.material.uuid+Object.keys(geo.attributes).sort();
+      if(!parts.has(k))parts.set(k,[o.material,[]]);
+      parts.get(k)[1].push(geo);
+    });
+    for(const[m,list]of parts.values())root.add(new THREE.Mesh(mergeGeometries(list),cheap(m)));
+    place(root,new THREE.Box3().setFromObject(root));scene.add(root);
+  },undefined,e=>console.error(url+' did not load',e));
+}
+// sofas and tables, upper floor
+block(1,3.65,5.15,-12.95,-8.05);
+addModel('./table_sofa.glb','Plane',root=>{
+  root.rotation.y=Math.PI/2;root.scale.setScalar(.0075);
+  const c=new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3()),b=new THREE.Box3().setFromObject(root);
+  root.position.set(4.4-c.x,UP-b.min.y,-10.5-c.z);
+});
+// plain ground, and the blue building as the outer shell
+const ground=new THREE.Mesh(unit,mat('#8f8b84'));ground.scale.set(30,.1,26);ground.position.set(6,-.52,-6);scene.add(ground);
+addModel('./low_poly_building.glb','',root=>{
+  root.scale.set(1.49,1.44,2.02);root.position.set(1.72+2.25*1.49,-.45,-16.2+3.21*2.02);
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    o.material.side=THREE.FrontSide;
+    o.material.onBeforeCompile=sh=>{
+      sh.vertexShader='varying vec3 vW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+      sh.fragmentShader='varying vec3 vW;\n'+sh.fragmentShader.replace('void main() {','void main() {\nif(vW.z>-8.1&&vW.y<4.15)discard;'); // keep the original shop front
+    };
+    o.material.customProgramCacheKey=()=>'shell';
+  });
+});
+
+// cafe scene in the back room (its walls face the room's back and left)
+addModel('./free_isometric_cafe.glb','',root=>{
+  root.rotation.y=Math.PI/2;root.scale.setScalar(2);
+  const b=new THREE.Box3().setFromObject(root);
+  root.position.set(1.95-b.min.x,.055-.35,-15.98-b.min.z); // .35 = height of its floor
+  root.updateMatrixWorld(true);
+  root.children.forEach(addSolid);
+});
+
+/* ---------- Counter and owner ---------- */
+block(0,6.3,7.05,-6.45,-4.1);block(0,7.3,7.65,-5.45,-5);
+let counter;
+addModel('./cash_counter__checkout.glb','',(root,b)=>{
+  const c=b.getCenter(new THREE.Vector3());root.children.forEach(m=>m.geometry.translate(-c.x,-b.min.y,-c.z));
+  root.scale.set(.6,.75,.6);root.rotation.y=Math.PI/2;root.position.set(6.68,.05,-5.28);counter=root;
+});
+addModel('./boy.glb','',(root,b)=>{root.scale.setScalar(.9);root.rotation.y=-Math.PI/2;root.position.set(7.48,.05-b.min.y*.9,-5.25);});
+const laser=new THREE.Mesh(unit,new THREE.MeshBasicMaterial({color:'#ff1f1f'}));
+laser.scale.set(.5,.01,.01);laser.position.set(6.68,1.02,-5.28);laser.visible=false;scene.add(laser);
+
+/* ---------- Products, cart, checkout ---------- */
+const CONFIG={whatsapp:'',upi:''}; // e.g. whatsapp:'91XXXXXXXXXX', upi:'name@bank'
+const ITEMS=[['Rice 1 kg',80,'🍚','#f1ead8'],['Cooking oil 1 L',150,'🛢️','#e2b21f'],['Biscuits',30,'🍪','#b86a2c'],['Tea 250 g',120,'🍵','#2f7a45'],
+  ['Juice 1 L',99,'🧃','#e8712a'],['Soap',40,'🧼','#4aa3c7'],['Shampoo',180,'🧴','#7a4ea3'],['Chips',20,'🍟','#c8302c']];
+const goods=ITEMS.map((it,i)=>{
+  const mine=spots.map((sp,n)=>[sp,n]).filter(([,n])=>n%ITEMS.length===i),list=[];
+  for(const[[f,x,z,turn]]of mine)for(const h of[.54,.87,1.2])for(const d of[-.35,0,.35])list.push([x+(turn?0:d),f*UP+h+.11,z+(turn?d:0)]);
+  const m=new THREE.InstancedMesh(new THREE.BoxGeometry(.2,.22,.2),mat(it[3]),list.length);
+  list.forEach((v,n)=>{dummy.position.set(...v);dummy.updateMatrix();m.setMatrixAt(n,dummy.matrix);});
+  m.userData.item=i;scene.add(m);return m;
+});
+let audio;
+function beep(f=880){
+  audio??=new AudioContext();const o=audio.createOscillator(),g=audio.createGain();
+  o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.09);
+}
+const cart={},el=id=>document.getElementById(id);
+const total=()=>Object.entries(cart).reduce((t,[i,q])=>t+ITEMS[i][1]*q,0);
+const count=()=>Object.values(cart).reduce((a,b)=>a+b,0);
+function show(html){el('sheet').hidden=false;el('body').innerHTML=html;}
+function change(i,d){cart[i]=(cart[i]||0)+d;if(cart[i]<=0)delete cart[i];el('n').textContent=count();beep(d>0?880:440);}
+function add(i){
+  change(i,1);const fly=document.createElement('div');fly.textContent=ITEMS[i][2];
+  fly.className='pointer-events-none fixed z-30 text-5xl';fly.style.cssText='left:45vw;top:45vh';document.body.append(fly);
+  const r=el('cartBtn').getBoundingClientRect();
+  fly.animate([{},{left:r.left+'px',top:r.top+'px',transform:'scale(.3)'}],{duration:600,easing:'ease-in'}).onfinish=()=>fly.remove();
+}
+const btn='class="mt-2 w-full bg-[#a8733f] py-3 font-bold text-white"';
+const product=i=>show(`<div class="text-center"><div class="text-7xl">${ITEMS[i][2]}</div><h2 class="text-xl font-bold">${ITEMS[i][0]}</h2><p>₹${ITEMS[i][1]}</p></div><button ${btn} data-add="${i}">Add to cart</button>`);
+const rows=list=>list.map(i=>`<button class="flex w-full justify-between border-b py-3" data-view="${i}"><span>${ITEMS[i][2]} ${ITEMS[i][0]}</span><span>₹${ITEMS[i][1]}</span></button>`).join('');
+function cartView(){
+  show('<h2 class="text-xl font-bold">Your cart</h2>'+(count()?Object.entries(cart).map(([i,q])=>`<div class="flex items-center justify-between border-b py-2"><span>${ITEMS[i][2]} ${ITEMS[i][0]}</span><span><button class="px-3" data-less="${i}">−</button>${q}<button class="px-3" data-more="${i}">+</button></span></div>`).join('')+`<p class="py-2 font-bold">Total ₹${total()}</p><button ${btn} data-bill>Bill and checkout</button>`:'<p>Your cart is empty. Tap a product on a shelf.</p>'));
+}
+function bill(){
+  if(!count())return cartView();
+  laser.visible=true;beep(1200);setTimeout(()=>{beep(1200);laser.visible=false;},600);
+  const f=(n,t,x='')=>`<input name="${n}" placeholder="${t}" required ${x} class="mt-2 w-full border p-2">`;
+  show(`<h2 class="text-xl font-bold">Bill</h2>${Object.entries(cart).map(([i,q])=>`<p>${ITEMS[i][0]} × ${q} = ₹${ITEMS[i][1]*q}</p>`).join('')}<p class="font-bold">Total ₹${total()}</p>
+  <form id="order">${f('name','Name')}${f('phone','Phone (10 digits)','type="tel" pattern="[0-9]{10}"')}${f('address','Address')}${f('pin','PIN code (6 digits)','inputmode="numeric" pattern="[0-9]{6}"')}
+  <label class="mt-2 flex gap-2 text-sm"><input type="checkbox" name="loc">Share my GPS location with this order</label><button ${btn}>Review order</button></form>`);
+}
+function finish(d,map){
+  const text=`MG Store order\n${Object.entries(cart).map(([i,q])=>`${ITEMS[i][0]} x ${q} = Rs ${ITEMS[i][1]*q}`).join('\n')}\nTotal: Rs ${total()}\n${d.name}, ${d.phone}\n${d.address}, ${d.pin}${map}\nPayment to be confirmed by store`;
+  show(`<h2 class="text-xl font-bold">Send your order</h2><p>Payment to be confirmed by store</p>
+  <p class="mt-2">${CONFIG.upi?'UPI ID: '+CONFIG.upi:'UPI ID is not set yet.'}</p><div id="qr" class="flex justify-center"></div>
+  <a ${btn.replace('w-full','block w-full text-center')} target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}">Send on WhatsApp</a>
+  <button ${btn} id="share">Share</button><button ${btn} id="copy">Copy order</button>`);
+  if(CONFIG.upi&&window.qrcode){const q=qrcode(0,'M');q.addData(`upi://pay?pa=${CONFIG.upi}&pn=MG%20Store&am=${total()}&cu=INR`);q.make();el('qr').innerHTML=q.createImgTag(4);}
+  el('copy').onclick=()=>navigator.clipboard.writeText(text).then(()=>el('copy').textContent='Copied',()=>el('copy').textContent='Copy failed');
+  el('share').onclick=()=>navigator.share?navigator.share({text}).catch(()=>{}):el('copy').click();
+}
+el('sheet').addEventListener('submit',e=>{
+  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+  if(d.loc&&navigator.geolocation)navigator.geolocation.getCurrentPosition(
+    p=>finish(d,`\nLocation: https://maps.google.com/?q=${p.coords.latitude},${p.coords.longitude}`),()=>finish(d,''),{timeout:8000});
+  else finish(d,'');
+});
+el('sheet').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const q=t.dataset;
+  if('close'in q)el('sheet').hidden=true;
+  if(q.add){add(+q.add);el('sheet').hidden=true;}
+  if(q.view)product(+q.view);
+  if(q.more){change(+q.more,1);cartView();}
+  if(q.less){change(+q.less,-1);cartView();}
+  if('bill'in q)bill();
+});
+el('cartBtn').onclick=cartView;
+el('findBtn').onclick=()=>{
+  show('<input id="q" placeholder="Search products" class="w-full border p-2"><div id="res">'+rows([...ITEMS.keys()])+'</div>');
+  el('q').oninput=e=>el('res').innerHTML=rows([...ITEMS.keys()].filter(i=>ITEMS[i][0].toLowerCase().includes(e.target.value.toLowerCase())))||'<p class="py-3">No product found.</p>';
+};
+// short tap on a shelf product or the counter
+const ray=new THREE.Raycaster();let tap;
+renderer.domElement.addEventListener('pointerdown',e=>tap=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!tap||Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>10)return;
+  ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);ray.far=4;
+  const hit=ray.intersectObjects(counter?[...goods,counter]:goods,true)[0];
+  if(hit)hit.object.userData.item!==undefined?product(hit.object.userData.item):bill();
+});
+
+/* ---------- Load shop ---------- */
+let mixer,doorAction,doorOpen=false,ready=false;
+new GLTFLoader().load('./retail_shop_compressed.glb',gltf=>{
+  const root=gltf.scene;scene.add(root);root.updateMatrixWorld(true);
+  const swapped=new Map();
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    // only meshes at the back doorway get the cut shader (it costs speed)
+    const m=o.material,hole=new THREE.Box3().setFromObject(o).intersectsBox(doorBox),id=m.uuid+hole;
+    if(!swapped.has(id)){
+      const n=cheap(m);
+      const tint={door_frame:'#3a3a3c',ac_metal:'#b9bec2'}[m.name];
+      if(tint){n.map=null;n.color.set(tint);}
+      if(hole)cutDoor(n);
+      swapped.set(id,n);
+    }
+    o.material=swapped.get(id);
+    if(/^Roof_|^Building_road|^Interior_(product|cap|wood|red_metal|black_metal)/.test(o.name)){o.visible=false;return;}
+    if(!/product|Plants|Roof|Sign|Awning|Door|doormat|lamp|ceiling/.test(o.name))addSolid(o);
+  });
+  const clip=gltf.animations.find(c=>/^Store_Door\|Store_Door_Open/.test(c.name));
+  if(clip){
+    mixer=new THREE.AnimationMixer(root);
+    doorAction=mixer.clipAction(clip);
+    doorAction.setLoop(THREE.LoopOnce);doorAction.clampWhenFinished=true;
+  }
+  ready=true;$('load').remove();
+},e=>{
+  const p=Math.min(99,Math.round(e.loaded/(e.total||16.72e6)*100));
+  $('bar').style.width=p+'%';$('msg').textContent=`Opening the shop… ${p}%`;
+},err=>{
+  console.error(err);
+  $('msg').textContent='Shop did not load. Check that retail_shop_compressed.glb is uploaded, then reload.';
+});
+
+/* ---------- Controls ---------- */
+const player={x:5,z:-.9,y:-.45,yaw:0,pitch:-.05},keys={},stick={x:0,y:0};
+let joyId=null,lookId=null,lx=0,ly=0;
+addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT')keys[e.code]=true;});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+const joy=$('joy'),knob=$('knob'),cv=renderer.domElement;
+function moveStick(e){
+  const r=joy.getBoundingClientRect();
+  let x=(e.clientX-r.left-r.width/2)/45,y=(e.clientY-r.top-r.height/2)/45;
+  const l=Math.max(1,Math.hypot(x,y));stick.x=x/l;stick.y=y/l;
+  knob.style.transform=`translate(${stick.x*36}px,${stick.y*36}px)`;
+}
+joy.onpointerdown=e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);moveStick(e);};
+joy.onpointermove=e=>{if(e.pointerId===joyId)moveStick(e);};
+joy.onpointerup=joy.onpointercancel=joy.onlostpointercapture=()=>{joyId=null;stick.x=stick.y=0;knob.style.transform='';};
+cv.onpointerdown=e=>{if(lookId===null){lookId=e.pointerId;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(lookId);}};
+cv.onpointermove=e=>{
+  if(e.pointerId!==lookId)return;
+  player.yaw+=(e.clientX-lx)*.005;
+  player.pitch=THREE.MathUtils.clamp(player.pitch+(e.clientY-ly)*.004,-1.2,1.2);
+  lx=e.clientX;ly=e.clientY;
+};
+cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=()=>lookId=null;
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+/* ---------- Loop ---------- */
+const clock=new THREE.Clock();let frames=0,time=0;
+renderer.setAnimationLoop(()=>{
+  const raw=clock.getDelta(),dt=Math.min(raw,.05);
+  if(ready){
+    const down=(...c)=>c.some(k=>keys[k])?1:0;
+    let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')-stick.y;
+    let s=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+stick.x;
+    const l=Math.max(1,Math.hypot(f,s)),v=2.2*dt/l;
+    const sin=Math.sin(player.yaw),cos=Math.cos(player.yaw);
+    const inEsc=()=>player.x>6.4&&player.x<7.9&&player.z<A&&player.z>B;
+    if(inEsc()&&!onEsc)dir=level?-1:1;
+    onEsc=inEsc();
+    const dx=(-sin*f+cos*s)*v,dz=(-cos*f-sin*s)*v-(onEsc?dir*.8*dt:0);
+    phase=(phase+dir*dt*.8/7+1)%1;drawSteps();
+    const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.04));
+    for(let i=0;i<steps;i++){ // axis by axis, so you slide along walls
+      if(free(player.x+dx/steps,player.z))player.x+=dx/steps;
+      if(free(player.x,player.z+dz/steps))player.z+=dz/steps;
+    }
+    if(inEsc()){
+      const t=(A-player.z)/(A-B);level=t>.5?1:0;player.y=UP*t;
+    }else if(level)player.y=UP;
+    else{
+      const ground=player.x>.28&&player.x<9.72&&player.z<-.28&&player.z>-16?0:-.45;
+      player.y+=(ground-player.y)*Math.min(1,dt*10);
+    }
+    if(mixer){
+      const near=!level&&Math.hypot(player.x-5,player.z+3.82)<1.6;
+      if(near!==doorOpen){
+        doorOpen=near;doorAction.paused=false;
+        doorAction.timeScale=near?1:-1;doorAction.play();
+      }
+      mixer.update(dt);
+    }
+    // adjust resolution from live FPS
+    frames++;time+=raw;
+    if(time>2){
+      const fps=frames/time;frames=time=0;
+      const next=fps<28?Math.max(.75,ratio-.25):fps>52?Math.min(devicePixelRatio,1.25,ratio+.25):ratio;
+      if(next!==ratio){ratio=next;renderer.setPixelRatio(ratio);}
+    }
+  }
+  camera.position.set(player.x,player.y+1.6,player.z);
+  camera.rotation.set(player.pitch,player.yaw,0);
+  renderer.render(scene,camera);
+});
+</script>
+</body>
+</html>
